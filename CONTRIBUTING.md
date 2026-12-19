@@ -8,6 +8,12 @@
 2. Fork 仓库并创建主题分支。开发需要 Go 1.26+，具体以 `go.mod` 为准；Python 3 用于 skill 校验与打包。
 3. 用最小改动解决明确问题，补充适当验证，提交 PR。较大的功能、公开 CLI、认证、平台支持或架构改动，先通过 issue 说明场景、预期行为与替代方案。
 
+## 定位改动
+
+- 进程入口在 `cmd/shellpier/main.go`。命令分发与帮助见 `internal/cli/cli.go`，公开参数同步检查 `internal/cli/schema.go`、补全和[命令手册](docs/commands.md)。
+- 修改共享权限时，可从 `internal/cli/root_share_test.go` 查看目录模式用例。检查允许的文件操作和应被拒绝的命令，PR 中说明默认权限是否改变。
+- 入门流程有[简体中文](README.md)、[繁體中文](README.zh-TW.md)、[English](README.en.md)、[日本語](README.ja.md)和[Русский](README.ru.md)五个版本。`README.zh-CN.md` 保留为旧链接入口。发行包收录所有 `README*.md`，本地链接应指向包内文件。
+
 ## 按改动选择验证
 
 | 改动 | 最小验证 |
@@ -30,4 +36,4 @@ PR 应说明具体问题、修改后行为、验证和兼容性影响。默认�
 
 当前由 [Boulea7](https://github.com/Boulea7)维护、评审和发布。
 
-贡献按仓库 [MIT 许可](LICENSE)分发；参与讨论与评审须遵守[社区行为准则](CODE_OF_CONDUCT.md)。
+贡献按仓库 [MIT 许可](LICENSE)分发。涉及依赖更新时核对[第三方声明](THIRD_PARTY_NOTICES.md)。参与讨论与评审须遵守[社区行为准则](CODE_OF_CONDUCT.md)。
