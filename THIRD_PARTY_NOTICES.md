@@ -24,7 +24,7 @@ ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
 
-## github.com/pkg/sftp v1.13.11
+## github.com/pkg/sftp v1.13.13
 
 Source: https://github.com/pkg/sftp
 

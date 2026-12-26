@@ -2,7 +2,6 @@ package sshd
 
 import (
 	"context"
-	"encoding/binary"
 	"encoding/json"
 	"io"
 	"net"
@@ -279,17 +278,35 @@ func TestRootedSFTPRejectsOversizedSetstat(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer root.Close()
-	root.WriteFile("original", []byte("unchanged"), 0600)
-	h := &rootedSFTP{root: root}
+	if err := root.WriteFile("original", []byte("unchanged"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	// Let the SFTP decoder populate the request's private attribute flags.
+	clientConn, serverConn := net.Pipe()
+	defer clientConn.Close()
+	server := sftp.NewRequestServer(serverConn, rootedHandlers(root, false), sftp.WithStartDirectory("/"))
+	defer server.Close()
+	go server.Serve()
+	client, err := sftp.NewClientPipe(clientConn, clientConn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
 	for _, size := range []uint64{1 << 63, ^uint64(0)} {
-		attrs := make([]byte, 8)
-		binary.BigEndian.PutUint64(attrs, size)
-		if err := h.Filecmd(&sftp.Request{Method: "Setstat", Filepath: "original", Flags: 1, Attrs: attrs}); err == nil {
-			t.Fatal("oversized SETSTAT accepted")
+		// Truncate takes int64 but transmits the size as uint64.
+		if err := client.Truncate("/original", int64(size)); err == nil {
+			t.Fatalf("oversized SETSTAT accepted for %d", size)
 		}
 	}
 	data, err := root.ReadFile("original")
 	if err != nil || string(data) != "unchanged" {
 		t.Fatal("oversized truncate changed file")
+	}
+	if err := client.Truncate("/original", 2); err != nil {
+		t.Fatal(err)
+	}
+	if data, err := root.ReadFile("original"); err != nil || string(data) != "un" {
+		t.Fatalf("valid truncate returned %q, %v", data, err)
 	}
 }
