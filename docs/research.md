@@ -61,7 +61,7 @@ v0.6 先补了可直接复用 SSH 数据流的三项功能。v0.7 继续吸收�
 
 OpenSSH 9.2 已引入 `ChannelTimeout` 和 `UnusedConnectionTimeout`，分别处理闲置 channel 与无 channel 连接；它们不同于保活、TTL 和命令总期限。ShellPier 本轮不增加这套超时策略矩阵。[OpenSSH 9.2 发布说明][openssh-92]
 
-SFTP 的扩展名称与后端实现也必须分开。OpenSSH 协议文档定义 `copy-data`，不代表任意 SFTP 服务都支持；当前 pkg/sftp v1.13.11 请求服务器未实现该扩展，ShellPier 不宣称服务端拷贝。rclone 的 SFTP server-side copy 则有 hardlink 路线，硬链接共享底层文件也不同于独立复制，不能照搬为“零成本复制”承诺。[OpenSSH PROTOCOL][openssh-protocol]、[pkg/sftp 源码][pkg-sftp-server]、[rclone SFTP][rclone-sftp]
+SFTP 的扩展名称与后端实现也必须分开。OpenSSH 协议文档定义 `copy-data`，不代表任意 SFTP 服务都支持；当前 pkg/sftp v1.13.13 请求服务器未实现该扩展，ShellPier 不宣称服务端拷贝。rclone 的 SFTP server-side copy 则有 hardlink 路线，硬链接共享底层文件也不同于独立复制，不能照搬为“零成本复制”承诺。[OpenSSH PROTOCOL][openssh-protocol]、[pkg/sftp 源码][pkg-sftp-server]、[rclone SFTP][rclone-sftp]
 
 v0.7 暂缓 host 托管可重连 PTY，v0.8 新增独立 `terminals` 入口；其实现需要独立会话 manager、远端输出/输入状态、去重、TTL 与恢复身份，还要管理 ConPTY 的管道排空和关闭生命周期。Windows 官方文档说明创建、I/O 与关闭均需配套处理；仅重启 SSH 客户端或启用 ControlPersist 不保存远端 PTY。[Microsoft ConPTY][conpty]、[autossh][autossh]。tmate 官方仓库还说明公共服务已于 2025 年 7 月关闭，现需自托管，不能把历史公开入口作为现成依赖。[tmate README][tmate-readme]
 
@@ -75,7 +75,7 @@ v0.7 暂缓 host 托管可重连 PTY，v0.8 新增独立 `terminals` 入口；�
 
 本轮不实现完整 `ChannelTimeout` / `UnusedConnectionTimeout`：闲置 channel、无 channel 连接、授权 TTL、控制调用 timeout 和终端 lifetime 是不同期限。[OpenSSH 9.2][openssh-92]。PTY 的 `--timeout` 只限制控制调用，不表示已提交输入没有执行；未知结果先查原 operation ID。
 
-SFTP 扩展不能只看 advertise：pkg/sftp 的 `statvfs` 声明不代表 ShellPier rooted handler 已实现 `StatVFSFileCmder`；客户端存在 fsync 方法也不代表内置请求服务器实现 `fsync@openssh.com`。本轮不承诺 statvfs、fsync 或 copy-data 服务端能力，不添加普通复制 hash。[pkg/sftp 服务端源码][pkg-sftp-server]、[客户端源码](https://github.com/pkg/sftp/blob/v1.13.11/client.go)
+SFTP 扩展不能只看 advertise：pkg/sftp 的 `statvfs` 声明不代表 ShellPier rooted handler 已实现 `StatVFSFileCmder`；客户端存在 fsync 方法也不代表内置请求服务器实现 `fsync@openssh.com`。本轮不承诺 statvfs、fsync 或 copy-data 服务端能力，不添加普通复制 hash。[pkg/sftp 服务端源码][pkg-sftp-server]、[客户端源码](https://github.com/pkg/sftp/blob/v1.13.13/client.go)
 
 源码、自动化测试、平台原生运行、发行包验收和发布状态分别记录，不把交叉编译视为 Windows ConPTY 运行验收。
 
@@ -210,6 +210,6 @@ ShellPier 已有直连与 WSS 中继、邀请和撤销、TTL、SSH exec/PTY/SFTP
 [openssh-92]: https://www.openssh.org/txt/release-9.2
 [openssh-protocol]: https://github.com/openssh/openssh-portable/blob/master/PROTOCOL
 [rclone-filtering]: https://rclone.org/filtering/
-[pkg-sftp-server]: https://github.com/pkg/sftp/blob/v1.13.11/request-server.go
+[pkg-sftp-server]: https://github.com/pkg/sftp/blob/v1.13.13/request-server.go
 [tmate-readme]: https://github.com/tmate-io/tmate
 [conpty]: https://learn.microsoft.com/en-us/windows/console/creating-a-pseudoconsole-session

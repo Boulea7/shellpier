@@ -166,10 +166,19 @@ func TestReconnectOptionValidation(t *testing.T) {
 }
 
 func TestHostRetryTypedPermanentFailures(t *testing.T) {
-	cases := []error{relay.ErrInvalidURL, relay.ErrRedirectDenied, relay.ErrHandshakeRejected, x509.UnknownAuthorityError{}, x509.HostnameError{Host: "example.test"}, x509.CertificateInvalidError{Reason: x509.Expired}, &tls.CertificateVerificationError{Err: x509.UnknownAuthorityError{}}}
+	cases := []error{
+		relay.ErrInvalidURL, relay.ErrRedirectDenied, relay.ErrHandshakeRejected,
+		x509.UnknownAuthorityError{},
+		x509.HostnameError{Certificate: &x509.Certificate{DNSNames: []string{"other.test"}}, Host: "example.test"},
+		x509.CertificateInvalidError{Reason: x509.Expired},
+		&tls.CertificateVerificationError{Err: x509.UnknownAuthorityError{}},
+	}
 	for _, cause := range cases {
 		attempts := 0
 		wrapped := fmt.Errorf("transport rejected: %w", cause)
+		if strings.Contains(wrapped.Error(), "PANIC=") {
+			t.Fatalf("invalid %T test fixture: %v", cause, wrapped)
+		}
 		err := reconnectHost(context.Background(), time.Millisecond, time.Second, func(context.Context) (net.Conn, error) { attempts++; return nil, wrapped }, func(context.Context, net.Conn) { t.Fatal("rejected transport served") }, func() { t.Fatal("permanent transport retried") })
 		if err != wrapped || attempts != 1 {
 			t.Fatalf("permanent error %T retried", cause)
